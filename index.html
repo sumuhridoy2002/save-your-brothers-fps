@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>Save Your Brothers — Tactical FPS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="vignette"></div>
+  <div id="adsVignette"></div>
+  <div id="damage"></div>
+  <div id="lowHealthPulse"></div>
+
+  <!-- Main Menu -->
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <div class="kicker">OPERATION 01 // FOREST OUTPOST</div>
+      <h1>SAVE YOUR<br><span>BROTHERS</span></h1>
+      <p>Two captured teammates are held inside a fortified enemy outpost directly north. Infiltrate the camp, neutralize hostile guards, rescue both soldiers, and escort them back to the extraction helipad.</p>
+      <div class="rule"></div>
+      <button id="start" class="btn">Deploy Into The Field</button>
+      <div class="controls-grid">
+        <div><span>Move</span><kbd>W A S D</kbd></div>
+        <div><span>Look</span><kbd>Mouse</kbd></div>
+        <div><span>Fire / ADS</span><kbd>LMB / RMB</kbd></div>
+        <div><span>Reload</span><kbd>R</kbd></div>
+        <div><span>Sprint / Jump</span><kbd>Shift / Space</kbd></div>
+        <div><span>Rescue / Pause</span><kbd>E / ESC</kbd></div>
+      </div>
+      <div id="loadingBadge"><span class="dot" id="loadingDot"></span><span id="loadingText">Initializing tactical rigs...</span></div>
+    </div>
+  </div>
+
+  <!-- Pause & Settings Menu -->
+  <div id="pause" class="overlay">
+    <div class="panel">
+      <div class="kicker">OPERATION PAUSED</div>
+      <h1>HOLD<br><span>POSITION</span></h1>
+      <div class="rule"></div>
+      <div class="settings-group">
+        <div class="setting-row">
+          <label for="sensSlider">Mouse Sensitivity</label>
+          <input type="range" id="sensSlider" min="0.3" max="2.5" step="0.1" value="1.0">
+          <span class="setting-val" id="sensVal">1.0x</span>
+        </div>
+        <div class="setting-row">
+          <label for="masterVol">Master Audio</label>
+          <input type="range" id="masterVol" min="0" max="1" step="0.05" value="0.72">
+          <span class="setting-val" id="masterVolVal">72%</span>
+        </div>
+        <div class="setting-row">
+          <label for="sfxVol">SFX Volume</label>
+          <input type="range" id="sfxVol" min="0" max="1" step="0.05" value="0.85">
+          <span class="setting-val" id="sfxVolVal">85%</span>
+        </div>
+        <div class="setting-row">
+          <label for="ambVol">Ambience Volume</label>
+          <input type="range" id="ambVol" min="0" max="1" step="0.05" value="0.48">
+          <span class="setting-val" id="ambVolVal">48%</span>
+        </div>
+        <div class="setting-row">
+          <label for="muteToggle">Mute All Audio</label>
+          <input type="checkbox" id="muteToggle">
+        </div>
+        <div class="setting-row">
+          <label for="qualitySelect">Graphics Quality</label>
+          <select id="qualitySelect">
+            <option value="low">Low (Performance)</option>
+            <option value="medium" selected>Medium (Balanced)</option>
+            <option value="high">High (Maximum)</option>
+          </select>
+        </div>
+      </div>
+      <button id="resume" class="btn">Resume Mission</button>
+      <div class="btn-row">
+        <button id="restartPause" class="btn secondary">Restart Mission</button>
+        <button id="menuBack" class="btn secondary">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Result Screen -->
+  <div id="result" class="overlay">
+    <div class="panel">
+      <div class="kicker" id="resultKicker">MISSION COMPLETE</div>
+      <h1 id="resultTitle">BROTHERS<br><span>SAFE</span></h1>
+      <p id="resultText">Both squadmates extracted safely from the enemy outpost.</p>
+      <div class="result-stats">
+        <div class="r-stat"><small>HOSTILES NEUTRALIZED</small><b id="rKills">0 / 6</b></div>
+        <div class="r-stat"><small>TEAMMATES RESCUED</small><b id="rRescued">0 / 2</b></div>
+        <div class="r-stat"><small>SHOT ACCURACY</small><b id="rAccuracy">0%</b></div>
+        <div class="r-stat"><small>MISSION TIME</small><b id="rTime">00:00</b></div>
+      </div>
+      <button id="again" class="btn">Deploy Again</button>
+    </div>
+  </div>
+
+  <!-- Active Tactical HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="objective">
+        <small>PRIMARY OBJECTIVE</small>
+        <strong id="objectiveText">Clear the outpost &amp; rescue your brothers</strong>
+        <div class="sub-obj" id="objectiveSub">6 threat(s) remaining · 2 captive(s) to rescue</div>
+      </div>
+      <div class="compass-wrap">
+        <div class="compass-track" id="compassTrack"></div>
+        <div class="compass-center"></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><small>BROTHERS</small><b id="rescued">0 / 2</b></div>
+        <div class="stat"><small>THREATS</small><b id="threats">6</b></div>
+        <div class="stat alert-stat" id="alertBox"><small>STATUS</small><b id="alertText" class="alert-text">CLEAR</b></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="health">
+        <div class="healthline"><span>VITALS</span><span id="healthText">100%</span></div>
+        <div class="bar"><i id="healthBar"></i></div>
+      </div>
+      <div class="ammo-panel">
+        <div class="ammo-nums"><b id="ammo">30</b> / <span id="reserve">120</span></div>
+        <div class="ammo-meta" id="ammoStatus">5.56MM CARBINE</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="markers"></div>
+  <div id="crosshair">
+    <span class="ch-line ch-t"></span>
+    <span class="ch-line ch-b"></span>
+    <span class="ch-line ch-l"></span>
+    <span class="ch-line ch-r"></span>
+    <span class="ch-dot"></span>
+  </div>
+  <div id="hitmarker"></div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
