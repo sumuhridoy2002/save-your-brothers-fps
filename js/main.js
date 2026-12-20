@@ -285,7 +285,7 @@ class SaveYourBrothersGame {
     });
 
     document.addEventListener('contextmenu', (e) => {
-      if (this.mission.status === 'PLAYING') e.preventDefault();
+      e.preventDefault();
     });
   }
 
